@@ -13,6 +13,7 @@ import com.shoplab.eval.domain.exception.EvalRunAlreadyExistsException;
 import com.shoplab.eval.domain.exception.EvalRunInvalidException;
 import com.shoplab.eval.domain.model.EvalCase;
 import com.shoplab.eval.domain.model.EvalRun;
+import com.shoplab.eval.domain.model.RetrievalConfig;
 import com.shoplab.eval.domain.model.SavedRun;
 import com.shoplab.eval.domain.model.enums.RunKind;
 import com.shoplab.eval.support.PostgresTest;
@@ -138,6 +139,26 @@ class JdbcEvalRunStoreAdapterTests {
         assertThat(count("SELECT count(*) FROM eval.eval_result r JOIN eval.eval_run u ON u.id = r.run_ref "
                 + "WHERE u.run_id = 'adapter-retrieval' AND jsonb_exists(r.scores, 'reciprocal_rank') "
                 + "AND r.abstained IS NULL AND r.trace_id IS NULL")).isEqualTo(2);
+    }
+
+    @Test
+    void theSearchModeOfARetrievalRunIsKeptAndARunWithoutOneKeepsNone() {
+        Builder hybrid = EvalRunFixtures.retrieval("adapter-mode-hybrid", 8);
+        hybrid.retrievalConfig = new RetrievalConfig(4, 0.6, 8000, 50, List.of(1, 3, 5), "hybrid");
+        save(hybrid);
+        save(EvalRunFixtures.retrieval("adapter-mode-old", 8));
+
+        assertThat(storedConfig("adapter-mode-hybrid").searchMode()).isEqualTo("hybrid");
+        assertThat(count("SELECT count(*) FROM eval.eval_run WHERE run_id = 'adapter-mode-hybrid' AND "
+                + "retrieval_config ->> 'search_mode' = 'hybrid'")).isEqualTo(1);
+        assertThat(storedConfig("adapter-mode-old").searchMode()).isNull();
+        assertThat(count("SELECT count(*) FROM eval.eval_run WHERE run_id = 'adapter-mode-old' AND "
+                + "retrieval_config -> 'search_mode' IS NULL")).isEqualTo(1);
+    }
+
+    private RetrievalConfig storedConfig(String runId) {
+        return JdbcEvalHistoryAdapter.retrievalConfig(jdbc.queryForObject(
+                "SELECT retrieval_config::text FROM eval.eval_run WHERE run_id = ?", String.class, runId));
     }
 
     @Test

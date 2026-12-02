@@ -171,6 +171,9 @@ public class JdbcEvalRunStoreAdapter implements EvalRunStorePort {
         if (config.ks() != null) {
             map.put("ks", config.ks());
         }
+        if (config.searchMode() != null) {
+            map.put("search_mode", config.searchMode());
+        }
         return JSON.writeValueAsString(map);
     }
 

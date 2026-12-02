@@ -1,6 +1,7 @@
 package com.shoplab.eval.domain.model.constants;
 
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Formats, limits and names of the evaluation history (specs/LAB-31, data-model.md). */
@@ -45,6 +46,9 @@ public final class EvalConstants {
     public static final int MIN_CONTEXT_CHARACTERS = 500;
     public static final int DEPTH_MIN = 1;
     public static final int DEPTH_MAX = 50;
+
+    /** How a retrieval run ranked the chunks (specs/LAB-35); a run without the field predates the hybrid search. */
+    public static final Set<String> SEARCH_MODES = Set.of("vector", "hybrid");
 
     public static final int HISTORY_LIMIT_DEFAULT = 100;
     public static final int HISTORY_LIMIT_MIN = 1;

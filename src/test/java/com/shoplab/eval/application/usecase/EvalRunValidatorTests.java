@@ -23,6 +23,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class EvalRunValidatorTests {
 
@@ -64,6 +66,16 @@ class EvalRunValidatorTests {
     void aValidQualityRunPassesEvenWithEmptyScoresAndZeros() {
         Builder run = valid();
         run.mapResult(1, result -> EvalRunFixtures.qualityResult(result.evalCase(), 0.0, null, 0.0));
+
+        assertThatCode(() -> validator.validate(run.build())).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest(name = "search mode {0}")
+    @NullSource
+    @ValueSource(strings = {"vector", "hybrid"})
+    void aRetrievalRunMayStateHowItRankedOrLeaveItOut(String searchMode) {
+        Builder run = validRetrieval();
+        run.retrievalConfig = new RetrievalConfig(4, 0.6, 8000, 50, List.of(1, 3, 5), searchMode);
 
         assertThatCode(() -> validator.validate(run.build())).doesNotThrowAnyException();
     }
@@ -194,7 +206,13 @@ class EvalRunValidatorTests {
                         "recall_at_2", 1, "reciprocal_rank", 1)), "scores"),
                 retrieval("an unanswered case", run -> run.mapResult(0,
                         r -> EvalRunFixtures.withKind(r, CaseKind.UNANSWERED)), "case_kind"),
-                retrieval("a trace id", run -> run.mapResult(0, r -> EvalRunFixtures.withTrace(r, "abc")), "trace_id"));
+                retrieval("a trace id", run -> run.mapResult(0, r -> EvalRunFixtures.withTrace(r, "abc")), "trace_id"),
+                retrieval("an unknown search mode", run -> run.retrievalConfig = new RetrievalConfig(4, 0.6, 8000, 50,
+                        List.of(1, 3, 5), "fuzzy"), "search_mode"),
+                retrieval("a search mode in capitals", run -> run.retrievalConfig = new RetrievalConfig(4, 0.6, 8000,
+                        50, List.of(1, 3, 5), "HYBRID"), "search_mode"),
+                quality("an unknown search mode", run -> run.retrievalConfig = new RetrievalConfig(4, 0.6, 8000, null,
+                        null, "semantic"), "search_mode"));
     }
 
     @ParameterizedTest(name = "{0}")
