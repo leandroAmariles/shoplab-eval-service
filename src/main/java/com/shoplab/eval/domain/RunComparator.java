@@ -225,6 +225,7 @@ public final class RunComparator {
                 RetrievalConfig::maxContextCharacters);
         put(pairs, "retrieval_config.depth", base, target, RetrievalConfig::depth);
         put(pairs, "retrieval_config.ks", base, target, RetrievalConfig::ks);
+        put(pairs, "retrieval_config.search_mode", base, target, RetrievalConfig::searchMode);
     }
 
     /** One part of a section of the run on both sides; a section a run does not have (no judge) reads as unknown. */

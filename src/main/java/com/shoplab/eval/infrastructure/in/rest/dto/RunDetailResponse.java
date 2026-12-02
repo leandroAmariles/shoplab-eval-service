@@ -33,11 +33,19 @@ public record RunDetailResponse(RunPart run, List<ScopePart> summary, List<Resul
             @JsonProperty("judgment_instructions_version") String judgmentInstructionsVersion) {
     }
 
-    /** How the assistant retrieved context; {@code depth} and {@code ks} only exist in a retrieval run. */
+    /**
+     * How the assistant retrieved context; {@code depth}, {@code ks} and {@code search_mode} only exist in a retrieval
+     * run, and a run saved before the hybrid search has no {@code search_mode}.
+     */
     public record RetrievalPart(@JsonProperty("top_k") Integer topK,
             @JsonProperty("similarity_threshold") Double similarityThreshold,
             @JsonProperty("max_context_characters") Integer maxContextCharacters, Integer depth,
-            List<Integer> ks) {
+            List<Integer> ks, @JsonProperty("search_mode") String searchMode) {
+
+        public RetrievalPart(Integer topK, Double similarityThreshold, Integer maxContextCharacters, Integer depth,
+                List<Integer> ks) {
+            this(topK, similarityThreshold, maxContextCharacters, depth, ks, null);
+        }
     }
 
     /** The summary of the run in a scope: {@code all} or a category. */

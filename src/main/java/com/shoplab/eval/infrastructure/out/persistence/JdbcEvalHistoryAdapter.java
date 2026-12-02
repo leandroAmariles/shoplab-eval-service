@@ -222,7 +222,8 @@ public class JdbcEvalHistoryAdapter implements EvalHistoryPort {
         return new RetrievalConfig(number(map.get("top_k"), Number::intValue),
                 number(map.get("similarity_threshold"), Number::doubleValue),
                 number(map.get("max_context_characters"), Number::intValue),
-                number(map.get("depth"), Number::intValue), ks);
+                number(map.get("depth"), Number::intValue), ks,
+                map.get("search_mode") instanceof String mode ? mode : null);
     }
 
     private static <T> T number(Object value, Function<Number, T> convert) {

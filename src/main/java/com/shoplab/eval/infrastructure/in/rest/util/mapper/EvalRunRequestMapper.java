@@ -63,7 +63,7 @@ public final class EvalRunRequestMapper {
 
     private static RetrievalConfig toConfig(RetrievalConfigRequest config) {
         return config == null ? null : new RetrievalConfig(config.topK(), config.similarityThreshold(),
-                config.maxContextCharacters(), config.depth(), config.ks());
+                config.maxContextCharacters(), config.depth(), config.ks(), config.searchMode());
     }
 
     private static EvalResult toResult(ResultRequest result) {

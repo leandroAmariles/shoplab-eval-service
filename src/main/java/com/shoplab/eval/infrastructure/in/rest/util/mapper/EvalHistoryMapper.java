@@ -113,7 +113,7 @@ public final class EvalHistoryMapper {
 
     private static RunDetailResponse.RetrievalPart retrieval(RetrievalConfig config) {
         return new RunDetailResponse.RetrievalPart(config.topK(), config.similarityThreshold(),
-                config.maxContextCharacters(), config.depth(), config.ks());
+                config.maxContextCharacters(), config.depth(), config.ks(), config.searchMode());
     }
 
     private static RunDetailResponse.ScopePart scope(ScopeSummary summary) {

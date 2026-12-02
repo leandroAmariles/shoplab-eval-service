@@ -110,6 +110,8 @@ public class EvalRunValidator {
         require(config.maxContextCharacters() != null
                 && config.maxContextCharacters() >= EvalConstants.MIN_CONTEXT_CHARACTERS,
                 "retrieval_config.max_context_characters: must be at least " + EvalConstants.MIN_CONTEXT_CHARACTERS);
+        require(config.searchMode() == null || EvalConstants.SEARCH_MODES.contains(config.searchMode()),
+                "retrieval_config.search_mode: must be vector or hybrid");
         if (run.kind() == RunKind.QUALITY) {
             require(config.depth() == null && config.ks() == null,
                     "retrieval_config: depth and ks belong to a retrieval run");

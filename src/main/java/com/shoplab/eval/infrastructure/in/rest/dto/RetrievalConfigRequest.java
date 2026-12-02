@@ -8,7 +8,12 @@ import java.util.List;
 public record RetrievalConfigRequest(@JsonProperty("top_k") Integer topK,
         @JsonProperty("similarity_threshold") Double similarityThreshold,
         @JsonProperty("max_context_characters") Integer maxContextCharacters, Integer depth,
-        List<Integer> ks) {
+        List<Integer> ks, @JsonProperty("search_mode") String searchMode) {
+
+    public RetrievalConfigRequest(Integer topK, Double similarityThreshold, Integer maxContextCharacters,
+            Integer depth, List<Integer> ks) {
+        this(topK, similarityThreshold, maxContextCharacters, depth, ks, null);
+    }
 
     @JsonAnySetter
     void unknown(String key, Object value) {
