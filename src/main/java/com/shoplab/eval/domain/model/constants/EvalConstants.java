@@ -1,6 +1,7 @@
 package com.shoplab.eval.domain.model.constants;
 
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -31,9 +32,13 @@ public final class EvalConstants {
     public static final List<String> MEASURED_CATEGORIES =
             List.of("payments", "privacy", "returns", "shipping", "warranty", "off_topic");
 
-    /** The prompts of the chat (LAB-85), in the order the assistant reports them. */
-    public static final List<String> PROMPT_NAMES =
+    /** The prompts every assistant has (LAB-85), in the order it reports them. */
+    public static final List<String> GENERAL_PROMPT_NAMES =
             List.of("chat-system", "chat-small-talk", "chat-context", "chat-empty-context");
+
+    /** All the prompts: since LAB-144 the assistant also has two for the answers about catalog products. */
+    public static final List<String> PROMPT_NAMES = Stream.concat(
+            GENERAL_PROMPT_NAMES.stream(), Stream.of("chat-system-products", "chat-context-products")).toList();
 
     public static final int QUESTION_MIN = 10;
     public static final int QUESTION_MAX = 300;

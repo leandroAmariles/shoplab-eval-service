@@ -70,6 +70,16 @@ class EvalRunValidatorTests {
         assertThatCode(() -> validator.validate(run.build())).doesNotThrowAnyException();
     }
 
+    /** The chat since LAB-144 reports two more prompts, the ones of the answers about catalog products. */
+    @Test
+    void aQualityRunMayListTheTwoPromptsOfProductAnswers() {
+        Builder run = valid();
+        run.prompts.add(new PromptVersion("chat-system-products", 1, PromptSource.LANGFUSE, false));
+        run.prompts.add(new PromptVersion("chat-context-products", null, PromptSource.DEFAULT, false));
+
+        assertThatCode(() -> validator.validate(run.build())).doesNotThrowAnyException();
+    }
+
     @ParameterizedTest(name = "search mode {0}")
     @NullSource
     @ValueSource(strings = {"vector", "hybrid"})
@@ -109,6 +119,10 @@ class EvalRunValidatorTests {
                 quality("a count that is not the number of results", run -> run.casesMeasured = 5, "cases_measured"),
                 quality("no results", run -> run.results.clear(), "results"),
                 quality("three prompts instead of four", run -> run.prompts.remove(3), "prompts"),
+                quality("only one of the two product prompts", run -> run.prompts.add(
+                        new PromptVersion("chat-system-products", 1, PromptSource.LANGFUSE, false)), "prompts"),
+                quality("a product prompt instead of a general one", run -> run.prompts.set(0,
+                        new PromptVersion("chat-system-products", 1, PromptSource.LANGFUSE, false)), "prompts"),
                 quality("an unknown prompt", run -> run.prompts.set(0,
                         new PromptVersion("chat-other", 1, PromptSource.LANGFUSE, false)), "prompts[0].name"),
                 quality("a repeated prompt", run -> run.prompts.set(1,
