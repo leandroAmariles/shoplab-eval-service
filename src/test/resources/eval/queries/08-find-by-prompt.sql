@@ -1,6 +1,7 @@
 -- 08 · Las ejecuciones que usaron una versión de un prompt.
 -- Para qué: «¿qué dio el prompt chat-system en su versión 4?». Las ejecuciones de recuperación no usan prompts.
--- Parámetros: prompt_name (chat-system, chat-small-talk, chat-context o chat-empty-context), prompt_version (número).
+-- Parámetros: prompt_name (chat-system, chat-small-talk, chat-context, chat-empty-context, chat-system-products o
+-- chat-context-products), prompt_version (número).
 -- Cómo: psql "$DATABASE" -v prompt_name=chat-system -v prompt_version=4 -f eval/queries/08-find-by-prompt.sql
 SELECT r.run_id, r.kind, r.started_at, r.assistant_model, r.prompts
 FROM eval.eval_run r

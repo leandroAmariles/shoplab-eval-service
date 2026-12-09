@@ -95,8 +95,10 @@ public class EvalRunValidator {
                 require(prompt.version() == null, at + ".version: the default text has no version");
             }
         }
-        require(names.size() == EvalConstants.PROMPT_NAMES.size(),
-                "prompts: a quality run must list exactly " + EvalConstants.PROMPT_NAMES);
+        require(names.equals(Set.copyOf(EvalConstants.GENERAL_PROMPT_NAMES))
+                        || names.size() == EvalConstants.PROMPT_NAMES.size(),
+                "prompts: a quality run must list exactly " + EvalConstants.GENERAL_PROMPT_NAMES
+                        + " or exactly " + EvalConstants.PROMPT_NAMES);
     }
 
     private static void checkRetrievalConfig(EvalRun run) {
