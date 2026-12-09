@@ -11,7 +11,7 @@
 
     <groupId>com.shoplab</groupId>
     <artifactId>shoplab-eval-service</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <name>shoplab-eval-service</name>
     <description>Evaluation run history and admin-eval API service of ShopLab Helpdesk (LAB-130)</description>
 
