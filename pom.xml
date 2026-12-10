@@ -28,7 +28,7 @@
         <checkstyle.version>14.4.0</checkstyle.version>
         <pmd.version>3.28.0</pmd.version>
         <shoplab-contracts.version>1.4.0</shoplab-contracts.version>
-        <chat-stubs.version>0.1.0</chat-stubs.version>
+        <chat-stubs.version>0.5.0</chat-stubs.version>
         <argLine/>
     </properties>
 
