@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.shoplab.eval.support.SqlFixtures;
 
 /**
  * The three runs and the way of running the queries of {@code eval/queries/} that the tests of the history share:
@@ -54,15 +54,15 @@ final class HistoryQueryFixtures {
         }
     }
 
-    static void removeTestRows(JdbcTemplate jdbc) {
-        jdbc.update("DELETE FROM eval.eval_result WHERE run_ref IN (SELECT id FROM eval.eval_run "
+    static void removeTestRows(SqlFixtures fixtures) {
+        fixtures.update("DELETE FROM eval.eval_result WHERE run_ref IN (SELECT id FROM eval.eval_run "
                 + "WHERE run_id LIKE 'hist-%')");
-        jdbc.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'hist-%'");
-        jdbc.update("DELETE FROM eval.eval_case WHERE case_id ~ '^G4[0-9]{2}$'");
+        fixtures.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'hist-%'");
+        fixtures.update("DELETE FROM eval.eval_case WHERE case_id ~ '^G4[0-9]{2}$'");
     }
 
     /** Runs a query of the folder with the variables given as name, value, name, value... */
-    static List<Map<String, Object>> run(JdbcTemplate jdbc, String file, String... variables) throws IOException {
+    static List<Map<String, Object>> run(SqlFixtures fixtures, String file, String... variables) throws IOException {
         String sql = Files.readString(QUERIES.resolve(file));
         Map<String, String> values = new HashMap<>();
         for (int index = 0; index < variables.length; index += 2) {
@@ -76,6 +76,6 @@ final class HistoryQueryFixtures {
             matcher.appendReplacement(replaced, Matcher.quoteReplacement("'" + value.replace("'", "''") + "'"));
         }
         matcher.appendTail(replaced);
-        return jdbc.queryForList(replaced.toString());
+        return fixtures.queryForList(replaced.toString());
     }
 }

@@ -4,7 +4,7 @@ import static com.shoplab.eval.EvalRunFixtures.hashed;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.shoplab.eval.application.port.out.EvalRunStorePort;
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.shoplab.eval.support.SqlFixtures;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -32,8 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"shoplab.eval.persistence.token=hist-notext-token",
                 "shoplab.eval.history.trace-url-template=http://langfuse.test/trace/{traceId}"})
-@PostgresTest
-class EvalHistoryNoTextTests {
+class EvalHistoryNoTextTests extends ReactivePersistenceIntegrationTestBase {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -82,7 +81,7 @@ class EvalHistoryNoTextTests {
     private EvalRunStorePort store;
 
     @Autowired
-    private JdbcTemplate jdbc;
+    private SqlFixtures fixtures;
 
     @BeforeEach
     void seed() {
@@ -93,10 +92,10 @@ class EvalHistoryNoTextTests {
 
     @AfterEach
     void removeTestRows() {
-        jdbc.update("DELETE FROM eval.eval_result WHERE run_ref IN (SELECT id FROM eval.eval_run "
+        fixtures.update("DELETE FROM eval.eval_result WHERE run_ref IN (SELECT id FROM eval.eval_run "
                 + "WHERE run_id LIKE 'hnt-%')");
-        jdbc.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'hnt-%'");
-        jdbc.update("DELETE FROM eval.eval_case WHERE case_id ~ '^G8[0-9]{2}$'");
+        fixtures.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'hnt-%'");
+        fixtures.update("DELETE FROM eval.eval_case WHERE case_id ~ '^G8[0-9]{2}$'");
     }
 
     private HttpResponse<String> get(String path) throws IOException, InterruptedException {

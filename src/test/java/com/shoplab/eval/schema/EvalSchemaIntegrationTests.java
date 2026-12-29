@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -13,12 +13,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.shoplab.eval.support.SqlFixtures;
 
 /** The history of evaluation runs lives in the eval schema with the shape of the data model (specs/LAB-31). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@PostgresTest
-class EvalSchemaIntegrationTests {
+class EvalSchemaIntegrationTests extends ReactivePersistenceIntegrationTestBase {
 
     private static final String HASH = "a".repeat(64);
     private static final String JUDGE = "{\"model\":\"judge\"}";
@@ -26,52 +25,52 @@ class EvalSchemaIntegrationTests {
     private static final String INSERT_RUN = """
             INSERT INTO eval.eval_run (run_id, kind, started_at, finished_at, origin, commit_sha, dataset_hash,
                 cases_measured, cases_excluded, embedding_model, prompts, judge, evaluator, retrieval_config)
-            VALUES (?, ?, now(), now() + interval '1 minute', 'local', ?, ?, 1, 0, 'bge-m3', '[]'::jsonb,
-                ?::jsonb, ?::jsonb, '{}'::jsonb)
+            VALUES ($1, $2, now(), now() + interval '1 minute', 'local', $3, $4, 1, 0, 'bge-m3', '[]'::jsonb,
+                CAST($5 AS jsonb), CAST($6 AS jsonb), '{}'::jsonb)
             RETURNING id
             """;
     private static final String INSERT_CASE = """
             INSERT INTO eval.eval_case (case_id, content_hash, category, question, reference_answer, expected_documents)
-            VALUES (?, ?, 'payments', 'schema-test question', 'schema-test answer', ARRAY['payments-01'])
+            VALUES ($1, $2, 'payments', 'schema-test question', 'schema-test answer', ARRAY['payments-01'])
             RETURNING id
             """;
     private static final String INSERT_RESULT = """
             INSERT INTO eval.eval_result (run_ref, case_ref, case_kind, scores, retrieved_documents)
-            VALUES (?, ?, 'answered', ?::jsonb, ARRAY['payments-01'])
+            VALUES ($1, $2, 'answered', CAST($3 AS jsonb), ARRAY['payments-01'])
             """;
 
     @Autowired
-    private JdbcTemplate jdbc;
+    private SqlFixtures fixtures;
 
     @AfterEach
     void removeTestRows() {
-        jdbc.update("DELETE FROM eval.eval_result WHERE run_ref IN "
+        fixtures.update("DELETE FROM eval.eval_result WHERE run_ref IN "
                 + "(SELECT id FROM eval.eval_run WHERE run_id LIKE 'schema-%')");
-        jdbc.update("DELETE FROM eval.eval_case WHERE question = 'schema-test question'");
-        jdbc.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'schema-%'");
+        fixtures.update("DELETE FROM eval.eval_case WHERE question = 'schema-test question'");
+        fixtures.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'schema-%'");
     }
 
     private long quality(String runId) {
-        return jdbc.queryForObject(INSERT_RUN, Long.class, runId, "QUALITY", null, HASH, JUDGE, EVALUATOR);
+        return fixtures.queryForObject(INSERT_RUN, Long.class, runId, "QUALITY", null, HASH, JUDGE, EVALUATOR);
     }
 
     private long caseRevision(String caseId, String hash) {
-        return jdbc.queryForObject(INSERT_CASE, Long.class, caseId, hash);
+        return fixtures.queryForObject(INSERT_CASE, Long.class, caseId, hash);
     }
 
     @Test
     void theThreeTablesExistWithTheirOwnHistory() {
-        List<String> tables = jdbc.queryForList(
+        List<String> tables = fixtures.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'eval'", String.class);
 
         assertThat(tables).contains("eval_run", "eval_case", "eval_result");
-        assertThat(jdbc.queryForList("SELECT version FROM eval.flyway_schema_history WHERE success "
+        assertThat(fixtures.queryForList("SELECT version FROM eval.flyway_schema_history WHERE success "
                 + "AND version IS NOT NULL ORDER BY installed_rank", String.class)).containsExactly("1", "2");
     }
 
     @Test
     void noForeignKeyLeavesTheSchema() {
-        List<String> crossing = jdbc.queryForList("""
+        List<String> crossing = fixtures.queryForList("""
                 SELECT c.conname FROM pg_constraint c
                 JOIN pg_class child ON child.oid = c.conrelid
                 JOIN pg_namespace childNs ON childNs.oid = child.relnamespace
@@ -89,7 +88,7 @@ class EvalSchemaIntegrationTests {
         long run = quality("schema-ok");
         long caseId = caseRevision("G901", HASH);
 
-        assertThatCode(() -> jdbc.update(INSERT_RESULT, run, caseId, "{\"faithfulness\":0.5}"))
+        assertThatCode(() -> fixtures.update(INSERT_RESULT, run, caseId, "{\"faithfulness\":0.5}"))
                 .doesNotThrowAnyException();
     }
 
@@ -101,34 +100,34 @@ class EvalSchemaIntegrationTests {
         "schema-commit|QUALITY|not-a-commit|",
         "schema-commit-short|QUALITY|abc123|"})
     void aRunBreakingAFormatRuleIsRejected(String runId, String kind, String commit) {
-        assertThatThrownBy(() -> jdbc.queryForObject(INSERT_RUN, Long.class, runId, kind,
+        assertThatThrownBy(() -> fixtures.queryForObject(INSERT_RUN, Long.class, runId, kind,
                 commit == null || commit.isBlank() ? null : commit, HASH, JUDGE, EVALUATOR))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void aDatasetHashThatIsNotSha256IsRejected() {
-        assertThatThrownBy(() -> jdbc.queryForObject(INSERT_RUN, Long.class, "schema-hash", "QUALITY", null,
+        assertThatThrownBy(() -> fixtures.queryForObject(INSERT_RUN, Long.class, "schema-hash", "QUALITY", null,
                 "abc", JUDGE, EVALUATOR)).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void aRunThatFinishesBeforeItStartsIsRejected() {
-        assertThatThrownBy(() -> jdbc.update("""
+        assertThatThrownBy(() -> fixtures.update("""
                 INSERT INTO eval.eval_run (run_id, kind, started_at, finished_at, origin, dataset_hash, cases_measured,
                     cases_excluded, embedding_model, prompts, retrieval_config)
-                VALUES ('schema-time', 'RETRIEVAL', now(), now() - interval '1 minute', 'local', ?, 1, 0, 'bge-m3',
+                VALUES ('schema-time', 'RETRIEVAL', now(), now() - interval '1 minute', 'local', $1, 1, 0, 'bge-m3',
                     '[]'::jsonb, '{}'::jsonb)
                 """, HASH)).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void theJudgeBelongsToAQualityRunOnly() {
-        assertThatThrownBy(() -> jdbc.queryForObject(INSERT_RUN, Long.class, "schema-judge-r", "RETRIEVAL", null,
+        assertThatThrownBy(() -> fixtures.queryForObject(INSERT_RUN, Long.class, "schema-judge-r", "RETRIEVAL", null,
                 HASH, JUDGE, null)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.queryForObject(INSERT_RUN, Long.class, "schema-judge-q", "QUALITY", null,
+        assertThatThrownBy(() -> fixtures.queryForObject(INSERT_RUN, Long.class, "schema-judge-q", "QUALITY", null,
                 HASH, null, EVALUATOR)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatCode(() -> jdbc.queryForObject(INSERT_RUN, Long.class, "schema-retrieval", "RETRIEVAL", null,
+        assertThatCode(() -> fixtures.queryForObject(INSERT_RUN, Long.class, "schema-retrieval", "RETRIEVAL", null,
                 HASH, null, null)).doesNotThrowAnyException();
     }
 
@@ -151,9 +150,9 @@ class EvalSchemaIntegrationTests {
     void aCaseAppearsOncePerRun() {
         long run = quality("schema-once");
         long caseId = caseRevision("G903", HASH);
-        jdbc.update(INSERT_RESULT, run, caseId, "{\"faithfulness\":1}");
+        fixtures.update(INSERT_RESULT, run, caseId, "{\"faithfulness\":1}");
 
-        assertThatThrownBy(() -> jdbc.update(INSERT_RESULT, run, caseId, "{\"faithfulness\":0}"))
+        assertThatThrownBy(() -> fixtures.update(INSERT_RESULT, run, caseId, "{\"faithfulness\":0}"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -164,7 +163,7 @@ class EvalSchemaIntegrationTests {
         long run = quality("schema-score-" + Math.abs(scores.hashCode()));
         long caseId = caseRevision("G904", HASH);
 
-        assertThatThrownBy(() -> jdbc.update(INSERT_RESULT, run, caseId, scores))
+        assertThatThrownBy(() -> fixtures.update(INSERT_RESULT, run, caseId, scores))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -176,15 +175,15 @@ class EvalSchemaIntegrationTests {
         long run = quality("schema-valid-" + Math.abs(scores.hashCode()));
         long caseId = caseRevision("G905", HASH);
 
-        assertThatCode(() -> jdbc.update(INSERT_RESULT, run, caseId, scores)).doesNotThrowAnyException();
+        assertThatCode(() -> fixtures.update(INSERT_RESULT, run, caseId, scores)).doesNotThrowAnyException();
     }
 
     @Test
     void aCategoryOutsideTheDatasetIsRejected() {
-        assertThatThrownBy(() -> jdbc.update("""
+        assertThatThrownBy(() -> fixtures.update("""
                 INSERT INTO eval.eval_case (case_id, content_hash, category, question, reference_answer,
                     expected_documents)
-                VALUES ('G906', ?, 'weather', 'schema-test question', 'x', ARRAY[]::text[])
+                VALUES ('G906', $1, 'weather', 'schema-test question', 'x', ARRAY[]::text[])
                 """, HASH)).isInstanceOf(DataIntegrityViolationException.class);
     }
 }

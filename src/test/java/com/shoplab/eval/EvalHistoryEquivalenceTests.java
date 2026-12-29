@@ -12,7 +12,7 @@ import com.shoplab.eval.domain.model.ParameterDifference;
 import com.shoplab.eval.domain.model.RunComparison;
 import com.shoplab.eval.domain.model.StoredRun;
 import com.shoplab.eval.domain.model.enums.CaseComparisonStatus;
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
@@ -26,7 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.shoplab.eval.support.SqlFixtures;
 
 /**
  * The comparison of the backend gives the same answer as the documented queries of {@code eval/queries/} on the same
@@ -34,8 +34,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * disagree.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@PostgresTest
-class EvalHistoryEquivalenceTests {
+class EvalHistoryEquivalenceTests extends ReactivePersistenceIntegrationTestBase {
 
     @Autowired
     private EvalRunStorePort store;
@@ -44,7 +43,7 @@ class EvalHistoryEquivalenceTests {
     private EvalHistoryPort history;
 
     @Autowired
-    private JdbcTemplate jdbc;
+    private SqlFixtures fixtures;
 
     @BeforeEach
     void seedThreeRuns() {
@@ -53,7 +52,7 @@ class EvalHistoryEquivalenceTests {
 
     @AfterEach
     void removeTestRows() {
-        HistoryQueryFixtures.removeTestRows(jdbc);
+        HistoryQueryFixtures.removeTestRows(fixtures);
     }
 
     private StoredRun stored(String runId) {
@@ -72,7 +71,7 @@ class EvalHistoryEquivalenceTests {
     @CsvSource({"faithfulness,0.05", "faithfulness,0.5", "faithfulness,0", "answer_relevancy,0.05",
             "answer_relevancy,0", "context_precision,0.05", "context_precision,0"})
     void theCasesThatGotWorseAreExactlyTheRowsOfTheRegressionsQuery(String metric, String drop) throws IOException {
-        List<Map<String, Object>> rows = HistoryQueryFixtures.run(jdbc, "07-regressions.sql", "run_a", "hist-a",
+        List<Map<String, Object>> rows = HistoryQueryFixtures.run(fixtures, "07-regressions.sql", "run_a", "hist-a",
                 "run_b", "hist-b", "metric", metric, "drop", drop);
 
         List<CaseComparison> worse = compare("hist-a", "hist-b", metric, drop).cases().stream()
@@ -88,7 +87,7 @@ class EvalHistoryEquivalenceTests {
 
     @Test
     void theValuesOfEachCaseAreTheOnesOfTheCompareRunsQueryAndARewrittenCaseIsNotComparable() throws IOException {
-        List<Map<String, Object>> rows = HistoryQueryFixtures.run(jdbc, "05-compare-runs.sql", "run_a", "hist-a",
+        List<Map<String, Object>> rows = HistoryQueryFixtures.run(fixtures, "05-compare-runs.sql", "run_a", "hist-a",
                 "run_b", "hist-b", "metric", "faithfulness");
 
         RunComparison comparison = compare("hist-a", "hist-b", "faithfulness", "0.05");
@@ -117,7 +116,7 @@ class EvalHistoryEquivalenceTests {
         RunComparison comparison = compare("hist-a", "hist-b", "faithfulness", "0.05");
 
         for (String run : List.of("hist-a", "hist-b")) {
-            List<Map<String, Object>> rows = HistoryQueryFixtures.run(jdbc, "03-run-summary.sql", "run_id", run)
+            List<Map<String, Object>> rows = HistoryQueryFixtures.run(fixtures, "03-run-summary.sql", "run_id", run)
                     .stream().filter(row -> "all".equals(row.get("scope"))).toList();
             for (Map<String, Object> row : rows) {
                 MetricComparison metric = comparison.metrics().stream()
@@ -140,7 +139,7 @@ class EvalHistoryEquivalenceTests {
     @Test
     void theParametersThatDifferAreTheOnesOfTheCompareParametersQueryAndOnlyTheRightOnesWarn() throws IOException {
         for (String[] pair : new String[][] {{"hist-a", "hist-b"}, {"hist-b", "hist-a"}}) {
-            Set<String> expected = HistoryQueryFixtures.run(jdbc, "06-compare-parameters.sql", "run_a", pair[0],
+            Set<String> expected = HistoryQueryFixtures.run(fixtures, "06-compare-parameters.sql", "run_a", pair[0],
                     "run_b", pair[1]).stream().map(row -> (String) row.get("parameter")).collect(Collectors.toSet());
 
             RunComparison comparison = compare(pair[0], pair[1], "faithfulness", "0.05");

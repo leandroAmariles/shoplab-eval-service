@@ -1,4 +1,4 @@
-package com.shoplab.eval.infrastructure.out.persistence;
+package com.shoplab.eval.infrastructure.out.persistence.jdbc;
 
 import com.shoplab.eval.application.port.out.EvalRunStorePort;
 import com.shoplab.eval.domain.exception.EvalRunAlreadyExistsException;
@@ -7,21 +7,18 @@ import com.shoplab.eval.domain.exception.EvalStoreUnavailableException;
 import com.shoplab.eval.domain.model.EvalCase;
 import com.shoplab.eval.domain.model.EvalResult;
 import com.shoplab.eval.domain.model.EvalRun;
-import com.shoplab.eval.domain.model.PromptVersion;
-import com.shoplab.eval.domain.model.RetrievalConfig;
 import com.shoplab.eval.domain.model.SavedRun;
 import com.shoplab.eval.domain.model.StoredRunSummary;
 import com.shoplab.eval.domain.model.enums.RunKind;
+import com.shoplab.eval.infrastructure.out.persistence.EvalRowConverter;
 import com.shoplab.eval.shared.infrastructure.out.blocking.BlockingCalls;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -31,7 +28,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 import reactor.core.publisher.Mono;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Keeps the history in {@code eval.eval_run}, {@code eval.eval_case} and {@code eval.eval_result}, which only this
@@ -39,10 +35,10 @@ import tools.jackson.databind.json.JsonMapper;
  * run. Blocking JDBC runs through {@link BlockingCalls}; no text of a question or an answer appears in an error.
  */
 @Component
+@ConditionalOnProperty(prefix = "shoplab.persistence", name = "mode", havingValue = "jdbc")
 @DependsOn("moduleSchemaMigrator")
 public class JdbcEvalRunStoreAdapter implements EvalRunStorePort {
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String RUN_ID_CONSTRAINT = "eval_run_run_id_key";
 
     private static final String INSERT_RUN = """
@@ -90,15 +86,17 @@ public class JdbcEvalRunStoreAdapter implements EvalRunStorePort {
 
     private SavedRun store(EvalRun run) {
         Long runRef = jdbc.queryForObject(INSERT_RUN, Long.class, run.runId(), run.kind().name(),
-                utc(run.startedAt()), utc(run.finishedAt()), run.origin(), run.commitSha(), run.datasetHash(),
+                EvalRowConverter.utc(run.startedAt()), EvalRowConverter.utc(run.finishedAt()), run.origin(),
+                run.commitSha(), run.datasetHash(),
                 run.casesMeasured(), run.casesExcluded(), run.assistantModel(), run.embeddingModel(),
-                promptsJson(run.prompts()), judgeJson(run), evaluatorJson(run), configJson(run.retrievalConfig()));
+                EvalRowConverter.promptsJson(run.prompts()), EvalRowConverter.judgeJson(run.judge()),
+                EvalRowConverter.evaluatorJson(run.evaluator()), EvalRowConverter.configJson(run.retrievalConfig()));
         int created = 0;
         List<Object[]> rows = new ArrayList<>();
         for (EvalResult result : run.results()) {
             CaseRow row = caseRevision(result.evalCase());
             created += row.inserted() ? 1 : 0;
-            rows.add(new Object[] {runRef, row.id(), result.caseKind().value(), JSON.writeValueAsString(
+            rows.add(new Object[] {runRef, row.id(), result.caseKind().value(), EvalRowConverter.scoresJson(
                     result.scores()), result.retrievedDocuments().toArray(String[]::new), result.abstained(),
                     result.traceId()});
         }
@@ -117,64 +115,6 @@ public class JdbcEvalRunStoreAdapter implements EvalRunStorePort {
         return new StoredRunSummary(rs.getString("run_id"), RunKind.valueOf(rs.getString("kind")),
                 rs.getObject("started_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("recorded_at", OffsetDateTime.class).toInstant());
-    }
-
-    private static OffsetDateTime utc(java.time.Instant instant) {
-        return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
-    }
-
-    private static String promptsJson(List<PromptVersion> prompts) {
-        List<Map<String, Object>> list = new ArrayList<>();
-        for (PromptVersion prompt : prompts) {
-            Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("name", prompt.name());
-            entry.put("version", prompt.version());
-            entry.put("source", prompt.source().name());
-            entry.put("pinned", prompt.pinned());
-            list.add(entry);
-        }
-        return JSON.writeValueAsString(list);
-    }
-
-    private static String judgeJson(EvalRun run) {
-        if (run.judge() == null) {
-            return null;
-        }
-        Map<String, Object> judge = new LinkedHashMap<>();
-        judge.put("model", run.judge().model());
-        judge.put("underlying_model", run.judge().underlyingModel());
-        judge.put("temperature", run.judge().temperature());
-        judge.put("seed", run.judge().seed());
-        judge.put("max_input_chars", run.judge().maxInputChars());
-        return JSON.writeValueAsString(judge);
-    }
-
-    private static String evaluatorJson(EvalRun run) {
-        if (run.evaluator() == null) {
-            return null;
-        }
-        Map<String, Object> evaluator = new LinkedHashMap<>();
-        evaluator.put("library", run.evaluator().library());
-        evaluator.put("library_version", run.evaluator().libraryVersion());
-        evaluator.put("judgment_instructions_version", run.evaluator().judgmentInstructionsVersion());
-        return JSON.writeValueAsString(evaluator);
-    }
-
-    private static String configJson(RetrievalConfig config) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("top_k", config.topK());
-        map.put("similarity_threshold", config.similarityThreshold());
-        map.put("max_context_characters", config.maxContextCharacters());
-        if (config.depth() != null) {
-            map.put("depth", config.depth());
-        }
-        if (config.ks() != null) {
-            map.put("ks", config.ks());
-        }
-        if (config.searchMode() != null) {
-            map.put("search_mode", config.searchMode());
-        }
-        return JSON.writeValueAsString(map);
     }
 
     /** A run id that already exists is a conflict, any other broken rule an invalid run, the rest a database failure. */

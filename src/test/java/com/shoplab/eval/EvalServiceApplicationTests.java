@@ -1,12 +1,11 @@
 package com.shoplab.eval;
 
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-@PostgresTest
-class EvalServiceApplicationTests {
+class EvalServiceApplicationTests extends ReactivePersistenceIntegrationTestBase {
 
     @Test
     void contextLoads() {
