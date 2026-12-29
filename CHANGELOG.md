@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/leandroAmariles/shoplab-eval-service/compare/v0.1.1...v0.2.0) (2026-12-29)
+
+
+### Features
+
+* **persistence:** [LAB-136] read and save the evaluation history with R2DBC ([#26](https://github.com/leandroAmariles/shoplab-eval-service/issues/26)) ([ca5657f](https://github.com/leandroAmariles/shoplab-eval-service/commit/ca5657fa753f644788bbf74d0fb95be9fb605310))
+
+
+### Bug Fixes
+
+* **persistence:** [LAB-136] stop the concurrent save test from deleting cases that a winning run still references ([#28](https://github.com/leandroAmariles/shoplab-eval-service/issues/28)) ([57f6431](https://github.com/leandroAmariles/shoplab-eval-service/commit/57f643149493b99c6a190304894df9624eb27cf1))
+
 ## [0.1.1](https://github.com/leandroAmariles/shoplab-eval-service/compare/v0.1.0...v0.1.1) (2026-12-09)
 
 
