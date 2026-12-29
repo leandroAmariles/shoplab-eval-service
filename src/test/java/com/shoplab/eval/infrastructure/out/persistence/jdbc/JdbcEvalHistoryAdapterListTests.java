@@ -1,4 +1,4 @@
-package com.shoplab.eval.infrastructure.out.persistence;
+package com.shoplab.eval.infrastructure.out.persistence.jdbc;
 
 import static com.shoplab.eval.EvalRunFixtures.hashed;
 import static com.shoplab.eval.EvalRunFixtures.scores;

@@ -1,4 +1,4 @@
-package com.shoplab.eval.infrastructure.out.persistence;
+package com.shoplab.eval.infrastructure.out.persistence.jdbc;
 
 import com.shoplab.eval.application.port.out.EvalRunStorePort;
 import com.shoplab.eval.domain.exception.EvalRunAlreadyExistsException;
@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -39,6 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  * run. Blocking JDBC runs through {@link BlockingCalls}; no text of a question or an answer appears in an error.
  */
 @Component
+@ConditionalOnProperty(prefix = "shoplab.persistence", name = "mode", havingValue = "jdbc")
 @DependsOn("moduleSchemaMigrator")
 public class JdbcEvalRunStoreAdapter implements EvalRunStorePort {
 

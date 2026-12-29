@@ -1,4 +1,4 @@
-package com.shoplab.eval.infrastructure.out.persistence;
+package com.shoplab.eval.infrastructure.out.persistence.jdbc;
 
 import com.shoplab.eval.application.port.out.EvalHistoryPort;
 import com.shoplab.eval.domain.exception.EvalStoreUnavailableException;
@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,6 +48,7 @@ import tools.jackson.databind.json.JsonMapper;
  * so the list, the chart and the summary all agree. Blocking JDBC runs through {@link BlockingCalls}.
  */
 @Component
+@ConditionalOnProperty(prefix = "shoplab.persistence", name = "mode", havingValue = "jdbc")
 @DependsOn("moduleSchemaMigrator")
 public class JdbcEvalHistoryAdapter implements EvalHistoryPort {
 

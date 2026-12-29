@@ -30,5 +30,7 @@ public abstract class ReactivePersistenceIntegrationTestBase {
     @DynamicPropertySource
     static void jdbcProperties(DynamicPropertyRegistry registry) {
         TestDatabase.registerJdbc(registry);
+        // Provisional (LAB-136, T013): until the R2DBC adapters exist the suite runs on the JDBC ones. T020 removes it.
+        registry.add("shoplab.persistence.mode", () -> "jdbc");
     }
 }
