@@ -274,7 +274,10 @@ public abstract class EvalPersistencePortContractTests extends ReactivePersisten
                 .hasAtLeastOneElementOfType(EvalRunAlreadyExistsException.class);
         assertThat(count("SELECT count(*) FROM eval.eval_run WHERE run_id = 'adapter-race'")).isEqualTo(1);
         assertThat(resultsOf("adapter-race")).isEqualTo(3);
-        sql.update("DELETE FROM eval.eval_case WHERE case_id ~ $1", "^G7[0-9]{2}$");
+        // The loser rolled back with its case revisions: only the three cases of the winner remain (G701.. or G801..).
+        assertThat(count("SELECT count(*) FROM eval.eval_case WHERE case_id ~ '^G[78]0[0-9]$'")).isEqualTo(3);
+        // No cleanup here: which of the two wins is not decided, and the winner's results still reference its cases.
+        // Both saves have finished (zip waits for both), and removeTestRows deletes results, runs and then cases.
     }
 
     private Mono<Object> attempt(EvalRun run) {
