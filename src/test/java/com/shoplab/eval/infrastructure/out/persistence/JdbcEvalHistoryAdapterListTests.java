@@ -14,7 +14,7 @@ import com.shoplab.eval.domain.model.OriginCount;
 import com.shoplab.eval.domain.model.RunListItem;
 import com.shoplab.eval.domain.model.RunListing;
 import com.shoplab.eval.domain.model.enums.RunKind;
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -30,8 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * the ones of {@code eval/queries/03-run-summary.sql}, a metric nobody could compute is a gap and never a zero.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@PostgresTest
-class JdbcEvalHistoryAdapterListTests {
+class JdbcEvalHistoryAdapterListTests extends ReactivePersistenceIntegrationTestBase {
 
     private static final String RUNS = "lst-%";
     private static final String CASES = "^G[56][0-9]{2}$";

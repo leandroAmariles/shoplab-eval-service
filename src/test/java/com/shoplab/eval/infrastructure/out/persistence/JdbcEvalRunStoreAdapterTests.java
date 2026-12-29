@@ -16,7 +16,7 @@ import com.shoplab.eval.domain.model.EvalRun;
 import com.shoplab.eval.domain.model.RetrievalConfig;
 import com.shoplab.eval.domain.model.SavedRun;
 import com.shoplab.eval.domain.model.enums.RunKind;
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -32,8 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /** A real PostgreSQL: a run goes in whole or not at all, and a case keeps one row per revision (specs/LAB-31). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@PostgresTest
-class JdbcEvalRunStoreAdapterTests {
+class JdbcEvalRunStoreAdapterTests extends ReactivePersistenceIntegrationTestBase {
 
     private static final String RUNS = "adapter-%";
     private static final String CASES = "^G8[0-9]{2}$";

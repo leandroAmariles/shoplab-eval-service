@@ -7,7 +7,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.shoplab.eval.support.SqlFixtures;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -31,8 +31,7 @@ import org.springframework.test.context.DynamicPropertySource;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "shoplab.eval.persistence.token=api-token")
-@PostgresTest
-class EvalApiIntegrationTests {
+class EvalApiIntegrationTests extends ReactivePersistenceIntegrationTestBase {
 
     private static final String TOKEN = "api-token";
 
@@ -70,14 +69,14 @@ class EvalApiIntegrationTests {
     private int port;
 
     @Autowired
-    private JdbcTemplate jdbc;
+    private SqlFixtures fixtures;
 
     @AfterEach
     void removeTestRows() {
-        jdbc.update("DELETE FROM eval.eval_result WHERE run_ref IN (SELECT id FROM eval.eval_run "
+        fixtures.update("DELETE FROM eval.eval_result WHERE run_ref IN (SELECT id FROM eval.eval_run "
                 + "WHERE run_id LIKE 'api-%')");
-        jdbc.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'api-%'");
-        jdbc.update("DELETE FROM eval.eval_case WHERE case_id ~ '^G5[0-9]{2}$'");
+        fixtures.update("DELETE FROM eval.eval_run WHERE run_id LIKE 'api-%'");
+        fixtures.update("DELETE FROM eval.eval_case WHERE case_id ~ '^G5[0-9]{2}$'");
     }
 
     private HttpResponse<String> send(String method, String path, String token, String body)

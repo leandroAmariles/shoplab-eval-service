@@ -17,7 +17,7 @@ import com.shoplab.eval.domain.model.StoredRun;
 import com.shoplab.eval.domain.model.enums.CaseKind;
 import com.shoplab.eval.domain.model.enums.PromptSource;
 import com.shoplab.eval.domain.model.enums.RunKind;
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -32,8 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * result with the case as it was when it was measured.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@PostgresTest
-class JdbcEvalHistoryAdapterFindTests {
+class JdbcEvalHistoryAdapterFindTests extends ReactivePersistenceIntegrationTestBase {
 
     private static final String RUNS = "fnd-%";
     private static final String CASES = "^G7[0-9]{2}$";

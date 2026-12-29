@@ -3,7 +3,7 @@ package com.shoplab.eval;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.shoplab.eval.application.port.out.EvalRunStorePort;
-import com.shoplab.eval.support.PostgresTest;
+import com.shoplab.eval.support.ReactivePersistenceIntegrationTestBase;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.shoplab.eval.support.SqlFixtures;
 
 /**
  * The queries of {@code eval/queries/} run against a real PostgreSQL with three saved runs, so the documented way to
@@ -23,8 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * {@code :'name'}); the test replaces each by a literal.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@PostgresTest
-class EvalHistoryQueriesTests {
+class EvalHistoryQueriesTests extends ReactivePersistenceIntegrationTestBase {
 
     private static final Path QUERIES = HistoryQueryFixtures.QUERIES;
 
@@ -32,7 +31,7 @@ class EvalHistoryQueriesTests {
     private EvalRunStorePort store;
 
     @Autowired
-    private JdbcTemplate jdbc;
+    private SqlFixtures fixtures;
 
     @BeforeEach
     void seedThreeRuns() {
@@ -41,11 +40,11 @@ class EvalHistoryQueriesTests {
 
     @AfterEach
     void removeTestRows() {
-        HistoryQueryFixtures.removeTestRows(jdbc);
+        HistoryQueryFixtures.removeTestRows(fixtures);
     }
 
     private List<Map<String, Object>> run(String file, String... variables) throws IOException {
-        return HistoryQueryFixtures.run(jdbc, file, variables);
+        return HistoryQueryFixtures.run(fixtures, file, variables);
     }
 
     private static List<Map<String, Object>> mine(List<Map<String, Object>> rows) {
