@@ -11,6 +11,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -40,7 +42,11 @@ class PersistenceModeTests extends ReactivePersistenceIntegrationTestBase {
     }
 
     @Test
-    void theActiveModeIsInTheStartLog(CapturedOutput output) {
+    void theActiveModeIsInTheStartLog(CapturedOutput output) throws Exception {
+        // The runner writes the line once the application is up; a cached context was started by another class, so
+        // the test runs the same bean again instead of depending on who created the context.
+        context.getBean("persistenceModeLogger", ApplicationRunner.class).run(new DefaultApplicationArguments());
+
         assertThat(output.getAll()).contains("Persistence mode: jdbc");
     }
 }
