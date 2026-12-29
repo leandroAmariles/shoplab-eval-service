@@ -22,9 +22,13 @@ final class ReactiveArchitectureRules {
     private ReactiveArchitectureRules() {
     }
 
-    /** A1: nothing but infrastructure knows about schedulers; the web edge does not either. */
+    /**
+     * A1: nothing but infrastructure knows about schedulers; the web edge does not either, and neither does the reactive
+     * persistence adapter, which is already non-blocking (LAB-136).
+     */
     static ArchRule schedulersNotInDomainApplicationOrRest() {
-        return noClasses().that().resideInAnyPackage("..domain..", "..application..", "..in.rest..")
+        return noClasses().that().resideInAnyPackage("..domain..", "..application..", "..in.rest..",
+                "..persistence.r2dbc..")
                 .should().dependOnClassesThat().belongToAnyOf(Schedulers.class)
                 .because("only infrastructure isolates blocking calls");
     }

@@ -1,5 +1,6 @@
 package com.shoplab.eval.architecture;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -35,6 +36,16 @@ class ReactiveArchitectureTests {
     @Test
     void productionCodeSatisfiesEveryRule() {
         rules().map(Supplier::get).forEach(rule -> rule.check(PRODUCTION));
+    }
+
+    @Test
+    void theReactivePersistenceAdapterMayNotPickAScheduler() {
+        JavaClasses adapter = new ClassFileImporter()
+                .importPackages("com.shoplab.eval.architecture.violations.persistence.r2dbc");
+
+        assertThat(adapter).as("the fixture was imported").isNotEmpty();
+        assertThatThrownBy(() -> ReactiveArchitectureRules.schedulersNotInDomainApplicationOrRest().check(adapter))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("SchedulersInReactiveAdapter");
     }
 
     @ParameterizedTest
