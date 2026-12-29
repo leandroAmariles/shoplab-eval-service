@@ -3,6 +3,22 @@ spring:
     name: eval-service
   reactor:
     context-propagation: auto
+  # The service reads and writes over R2DBC (ADR-0041); JDBC stays for Flyway (spring.datasource.*, which migrates
+  # in code, schema by schema) and for shoplab.persistence.mode=jdbc. No bean may open a reactive connection while
+  # the context starts: it would be opened before the migration.
+  r2dbc:
+    url: ${R2DBC_URL:r2dbc:postgresql://localhost:5432/eval}
+    username: ${POSTGRES_USER:eval}
+    password: ${POSTGRES_PASSWORD:change-me-local-only}
+    properties:
+      # search_path: the schema of the service, plus public for the types and operators of the extensions.
+      schema: eval,public
+    pool:
+      initial-size: 2
+      max-size: 10
+      max-idle-time: 10m
+      max-acquire-time: 5s
+      validation-query: SELECT 1
   datasource:
     url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/eval}
     username: ${POSTGRES_USER:eval}
@@ -32,6 +48,9 @@ management:
     health:
       probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,r2dbc
   endpoints:
     web:
       exposure:
@@ -42,3 +61,9 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
+  # Metrics are scraped from /actuator/prometheus, never pushed. Traces are not exported either: that starts only
+  # if MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT is set, so do not declare that property here.
+  otlp:
+    metrics:
+      export:
+        enabled: false

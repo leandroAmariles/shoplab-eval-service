@@ -45,6 +45,13 @@ public final class SharedPostgres {
                     "spring.datasource.url=" + postgres.getJdbcUrl(),
                     "spring.datasource.username=" + postgres.getUsername(),
                     "spring.datasource.password=" + postgres.getPassword(),
+                    // Provisional (LAB-136): the reactive pool points at the same container until T009 moves the
+                    // tests to the LAB-135 base, which wires it with @ServiceConnection.
+                    "spring.r2dbc.url=r2dbc:postgresql://" + postgres.getHost() + ":"
+                            + postgres.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT) + "/"
+                            + postgres.getDatabaseName(),
+                    "spring.r2dbc.username=" + postgres.getUsername(),
+                    "spring.r2dbc.password=" + postgres.getPassword(),
                     // No test reaches a real retrieval-service by accident, even if one runs on this machine: the
                     // ones that need context use StubKnowledgeContext (LAB-129).
                     "shoplab.retrieval.client.base-url=http://localhost:1").applyTo(context);
